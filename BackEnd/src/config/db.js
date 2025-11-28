@@ -11,13 +11,18 @@ let sequelize;
 
 if (databaseUrl) {
     console.log('Database Configuration: Using DATABASE_URL (PostgreSQL)');
+    
     sequelize = new Sequelize(databaseUrl, {
         dialect: 'postgres',
         dialectOptions: {
-            ssl: false
+            ssl: {
+                require: true,
+                rejectUnauthorized: false
+            }
         },
-        logging: console.log, // Optional: Logs SQL queries
+        logging: console.log,
     });
+
 } else {
     console.log('Database Configuration:', {
         database: process.env.DB_NAME,
@@ -25,23 +30,28 @@ if (databaseUrl) {
         password: process.env.DB_PASS,
         host: process.env.DB_HOST
     });
-    
+
     sequelize = new Sequelize(
-        process.env.DB_NAME || 'qms_db',
-        process.env.DB_USER || 'postgres',
-        process.env.DB_PASS || 'password',
+        process.env.DB_NAME,
+        process.env.DB_USER,
+        process.env.DB_PASS,
         {
-            host: process.env.DB_HOST || 'localhost',
+            host: process.env.DB_HOST,
             dialect: 'postgres',
             logging: console.log,
+            port: process.env.DB_PORT || 5432,
+            dialectOptions: {
+                ssl: {
+                    require: true,
+                    rejectUnauthorized: false
+                }
+            }
         }
     );
 }
 
-await sequelize.sync({ force: false, hooks: true });
-
 sequelize.authenticate()
-    .then(() => console.log('✅ Database connected successfully'))
+    .then(() => console.log('✅ Database connected successfully (SSL enabled)'))
     .catch(err => console.error('❌ Database connection error:', err));
 
 export default sequelize;
